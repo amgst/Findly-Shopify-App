@@ -1,6 +1,16 @@
 import { Link } from "react-router";
 import { PLANS, type BillingAccess, type PlanHandle } from "../lib/plans";
 
+// e.g. "Nov 11, 2026" — unambiguous across locales, pinned to UTC so server and client agree.
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function PlansView({
   billing,
   used,
@@ -8,6 +18,8 @@ export function PlansView({
   billing: BillingAccess;
   used: number;
 }) {
+  // The server only sends trialEndsAt while the trial is still running.
+  const inTrial = !!billing.trialEndsAt;
   return (
     <div className="ui">
       <div className="ui-card">
@@ -38,24 +50,22 @@ export function PlansView({
             {billing.notice}
           </p>
         )}
-        {billing.trialEndsAt && (
-          <p>
-            Trial ends:{" "}
-            {new Date(billing.trialEndsAt).toLocaleDateString("en-US", {
-              timeZone: "UTC",
-            })}{" "}
-            (UTC).
-          </p>
-        )}
-        {billing.cancelAtEndOfCycle && (
+        {inTrial && <p>Free trial ends {formatDate(billing.trialEndsAt!)}.</p>}
+        {billing.cancelAtEndOfCycle ? (
           <p className="ui-banner ui-banner-info">
             Cancellation is scheduled. Current access continues until Shopify
             ends the subscription
-            {billing.cycleEndsAt
-              ? ` on ${new Date(billing.cycleEndsAt).toLocaleDateString("en-US", { timeZone: "UTC" })} (UTC)`
-              : ""}
+            {billing.cycleEndsAt ? ` on ${formatDate(billing.cycleEndsAt)}` : ""}
             .
           </p>
+        ) : (
+          !inTrial &&
+          billing.plan !== "free" &&
+          billing.cycleEndsAt && (
+            <p className="muted">
+              Next billing date: {formatDate(billing.cycleEndsAt)}.
+            </p>
+          )
         )}
         {billing.limit !== null && used > billing.limit && (
           <p className="ui-banner ui-banner-info">
@@ -113,10 +123,9 @@ export function PlansView({
         })}
       </div>
       <p className="muted small">
-        Plan changes and cancellations are managed by Shopify. A return URL
-        never unlocks access by itself: Findly checks the current subscription
-        with Shopify. Subscription changes made elsewhere are normally checked
-        within five minutes; Refresh subscription checks immediately.
+        Plan changes and cancellations are handled by Shopify. Changes can take
+        up to five minutes to show here. Click Refresh subscription to check
+        right away.
       </p>
     </div>
   );

@@ -61,7 +61,11 @@ function access(
     state,
     canAdd: state !== "unavailable",
     manageUrl: billingReady() ? planSelectionUrl(account.shop) : null,
-    trialEndsAt: account.planTrialEndsAt?.toISOString() || null,
+    // Shopify keeps returning trialEndsAt after the trial is over; expose only a future one.
+    trialEndsAt:
+      account.planTrialEndsAt && account.planTrialEndsAt.getTime() > Date.now()
+        ? account.planTrialEndsAt.toISOString()
+        : null,
     cycleEndsAt: account.planCycleEndsAt?.toISOString() || null,
     cancelAtEndOfCycle: account.planCancelAtEnd || false,
     verifiedAt: account.planVerifiedAt?.toISOString() || null,
@@ -221,7 +225,10 @@ export async function getAccountBilling(
     verified &&
     now >= verified &&
     now - verified < CACHE_MS &&
-    boundary.every((end) => end > now) &&
+    // Re-verify only when a trial or cycle boundary was crossed since the last check.
+    // Shopify keeps returning trialEndsAt after the trial is over, so a boundary that
+    // was already past when verified must not disable the cache forever.
+    boundary.every((end) => end > now || end <= verified) &&
     isPlanHandle(account.plan)
   )
     return access(account, account.plan, "verified");
