@@ -18,6 +18,18 @@ url = "https://findly-store-finder.vercel.app/proxy"
 subpath = "locator"
 prefix = "apps"
 
+# Servers the storefront locator (theme block iframe + app proxy pages) loads from or calls.
+# Required from Dec 8, 2026 for apps with an app proxy / theme app extension.
+[network_access]
+allowed_sources = [
+  "https://findly-store-finder.vercel.app", # widget JS/CSS, /api/* calls, proxy page iframe
+  "https://unpkg.com",                      # maplibre-gl + rtl-text plugin
+  "https://tiles.openfreemap.org",          # map styles, vector tiles, glyphs, sprites
+  "https://server.arcgisonline.com",        # satellite imagery tiles
+  "https://fonts.googleapis.com",           # Google Fonts CSS (custom font setting)
+  "https://fonts.gstatic.com",              # Google Fonts files
+]
+
 [webhooks]
 api_version = "2026-10"
 
