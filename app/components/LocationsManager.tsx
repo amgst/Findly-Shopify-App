@@ -294,7 +294,7 @@ export function LocationsManager({
             the limit are rejected without changes.
           </p>
         )}
-        <div className="ui-loc-row">
+        <div className="ui-loc-sub">
           <span className="small">
             <strong>
               {demoCount ? `${demoCount} demo locations` : "Demo data"}
@@ -343,7 +343,7 @@ export function LocationsManager({
           </button>
         </div>
         {health.length > 0 && (
-          <details className="ui-loc-row ui-loc-health">
+          <details className="ui-loc-sub ui-loc-health">
             <summary className="small">
               <strong>Location health:</strong>{" "}
               <span className="muted">{health.length} to review</span>

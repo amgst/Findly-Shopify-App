@@ -36,7 +36,7 @@
 .ui-btn.ui-btn-sm { min-height: 30px; padding: 4px 10px; font-size: 12.5px; }
 .ui-card.ui-loc-summary { padding: 14px 18px; }
 .ui-loc-summary .ui-btn-link { padding: 2px 4px; min-height: 0; }
-.ui-loc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--ui-line); margin-top: 12px; padding-top: 10px; }
+.ui-loc-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--ui-line); margin-top: 12px; padding-top: 10px; }
 .ui-loc-health { display: block; }
 .ui-loc-health summary { cursor: pointer; }
 .ui-loc-health ul { margin: 8px 0 0; padding-left: 18px; }
