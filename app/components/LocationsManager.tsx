@@ -248,20 +248,13 @@ export function LocationsManager({
     <div className="ui">
       <Flash data={fetcher.state === "idle" ? fetcher.data : undefined} />
 
-      <section className="ui-card" aria-label="Location allowance">
-        <div className="ui-card-head" style={{ marginBottom: 8 }}>
-          <div>
-            <h2>
-              {billing.limit === null
-                ? `${locations.length} locations saved`
-                : `${locations.length} of ${billing.limit} locations used`}
-            </h2>
-            <p className="muted small">
-              {billing.name} includes{" "}
-              {billing.limit === null ? "unlimited" : billing.limit} saved
-              locations, including hidden and demo locations.
-            </p>
-          </div>
+      <section className="ui-card ui-loc-summary" aria-label="Location allowance">
+        <div className="ui-row">
+          <strong>
+            {billing.limit === null
+              ? `${locations.length} locations saved`
+              : `${locations.length} of ${billing.limit} locations used`}
+          </strong>
           <span
             className={`ui-pill ${atLimit ? "ui-pill-warn" : "ui-pill-ok"}`}
           >
@@ -271,54 +264,51 @@ export function LocationsManager({
                 ? "Unlimited"
                 : `${remaining} available`}
           </span>
+          <span className="muted small">
+            {billing.name} plan · hidden and demo locations count
+          </span>
+          <span className="ui-spacer" />
+          {isShopify && (
+            <a className="ui-btn ui-btn-link" href="/app/plans">
+              View plans
+            </a>
+          )}
         </div>
         {billing.limit !== null && (
           <progress
             className="ui-setup-progress"
-            style={{ marginBottom: 12 }}
+            style={{ margin: "8px 0 0" }}
             max={billing.limit}
             value={Math.min(locations.length, billing.limit)}
             aria-label="Saved location allowance used"
           />
         )}
         {billing.notice && (
-          <p className="ui-banner ui-banner-info">{billing.notice}</p>
-        )}
-        {isShopify && (
-          <a className="ui-btn" href="/app/plans">
-            View plans and subscription
-          </a>
+          <p className="ui-banner ui-banner-info" style={{ marginTop: 10 }}>
+            {billing.notice}
+          </p>
         )}
         {atLimit && (
-          <p className="muted small">
-            You can edit, hide, export, or delete existing locations. Remove
-            locations before adding more. Imports that exceed your allowance are
-            rejected without partial changes.
+          <p className="muted small" style={{ marginTop: 8 }}>
+            Limit reached. Remove locations before adding more; imports over
+            the limit are rejected without changes.
           </p>
         )}
-        {!atLimit && billing.canAdd && (
-          <p className="muted small">
-            {remaining === null
-              ? "You can add more locations without a plan limit."
-              : `An import or sync can update existing locations and add up to ${remaining} new locations.`}
-          </p>
-        )}
-      </section>
-      <section className="ui-card" aria-label="Demo data">
-        <div className="ui-card-head" style={{ marginBottom: 0 }}>
-          <div>
-            <h2>
-              {demoCount ? "Demo locations loaded" : "Explore with demo data"}
-            </h2>
-            <p className="muted small" style={{ marginBottom: 0 }}>
+        <div className="ui-loc-row">
+          <span className="small">
+            <strong>
+              {demoCount ? `${demoCount} demo locations` : "Demo data"}
+            </strong>{" "}
+            <span className="muted">
               {demoCount
-                ? `${demoCount} fictional stores are visible on your locator. Remove them when you are ready to use your own locations.`
-                : "Add five fictional New York stores with map pins, opening hours, and categories. They will appear on your public locator. Your existing locations will be kept."}
-            </p>
-          </div>
+                ? "are visible on your locator."
+                : "· five sample New York stores, shown on your locator"}
+            </span>
+          </span>
+          <span className="ui-spacer" />
           <button
             type="button"
-            className={`ui-btn ${demoCount ? "ui-btn-danger" : ""}`}
+            className={`ui-btn ui-btn-sm ${demoCount ? "ui-btn-danger" : ""}`}
             disabled={
               busy ||
               (!demoCount &&
@@ -352,47 +342,48 @@ export function LocationsManager({
                   : "Load demo data"}
           </button>
         </div>
+        {health.length > 0 && (
+          <details className="ui-loc-row ui-loc-health">
+            <summary className="small">
+              <strong>Location health:</strong>{" "}
+              <span className="muted">{health.length} to review</span>
+            </summary>
+            <p className="muted small">
+              Review incomplete details and possible duplicates before
+              publishing.
+            </p>
+            <label className="ui-check">
+              <input
+                type="checkbox"
+                checked={healthOnly}
+                onChange={(e) => {
+                  setHealthOnly(e.target.checked);
+                  setVisible(CHUNK);
+                }}
+              />
+              Show only locations needing attention
+            </label>
+            <ul>
+              {health.slice(0, 50).map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn-link"
+                    onClick={() =>
+                      setEditing(
+                        locations.find((l) => l.id === item.id) || null,
+                      )
+                    }
+                  >
+                    {item.name}
+                  </button>
+                  <span className="small muted">{item.issues.join("; ")}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
-
-      {health.length > 0 && (
-        <details className="ui-card">
-          <summary>
-            <strong>
-              Location health: {health.length} locations to review
-            </strong>
-          </summary>
-          <p className="muted small">
-            Review incomplete details and possible duplicates before publishing.
-          </p>
-          <label className="ui-check">
-            <input
-              type="checkbox"
-              checked={healthOnly}
-              onChange={(e) => {
-                setHealthOnly(e.target.checked);
-                setVisible(CHUNK);
-              }}
-            />
-            Show only locations needing attention
-          </label>
-          <ul>
-            {health.slice(0, 50).map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className="ui-btn ui-btn-link"
-                  onClick={() =>
-                    setEditing(locations.find((l) => l.id === item.id) || null)
-                  }
-                >
-                  {item.name}
-                </button>
-                <span className="small muted">{item.issues.join("; ")}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
       {selected.size > 0 && (
         <fetcher.Form method="post" className="ui-card">
           <input type="hidden" name="intent" value="bulk_edit" />

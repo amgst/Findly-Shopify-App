@@ -70,14 +70,6 @@
         else fetch(url, { method: "POST", body: body, keepalive: true });
       } catch (e) { /* ignore */ }
     }
-    if (S.googleAnalytics && window.parent !== window) {
-      var loc = extra.locationId && byId[extra.locationId];
-      window.parent.postMessage({
-        type: "findly:event",
-        name: "store_locator_" + type,
-        params: { location_name: loc ? loc.name : undefined, search_term: extra.query },
-      }, "*");
-    }
   }
 
   // ------------------------------------------------------------ theme
@@ -90,8 +82,6 @@
     r.setProperty("--pp-font", S.fontFamily === "system-ui"
       ? "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
       : "'" + S.fontFamily + "', system-ui, sans-serif");
-    var theme = themeFor(S.theme);
-    r.setProperty("--pp-map-filter", theme.filter || "none");
     var root = $(".pp");
     if (root) root.setAttribute("data-list", S.listPosition);
     var title = $(".pp-title");
@@ -105,6 +95,135 @@
     for (var i = 0; i < D.themes.length; i++) if (D.themes[i].id === id) return D.themes[i];
     return D.themes[0];
   }
+  // ------------------------------------------------------------ theme colour filters
+  // Themes like Vintage or Grayscale are a base style plus a CSS-filter-like
+  // recipe. Applying that recipe to the style's colours (instead of a CSS
+  // filter on the whole canvas) leaves the store pins in their real colours.
+  function filterMatrix(name, a) {
+    var c, s, b = 1 - a;
+    switch (name) {
+      case "grayscale": return [
+        0.2126 + 0.7874 * b, 0.7152 - 0.7152 * b, 0.0722 - 0.0722 * b,
+        0.2126 - 0.2126 * b, 0.7152 + 0.2848 * b, 0.0722 - 0.0722 * b,
+        0.2126 - 0.2126 * b, 0.7152 - 0.7152 * b, 0.0722 + 0.9278 * b];
+      case "sepia": return [
+        0.393 + 0.607 * b, 0.769 - 0.769 * b, 0.189 - 0.189 * b,
+        0.349 - 0.349 * b, 0.686 + 0.314 * b, 0.168 - 0.168 * b,
+        0.272 - 0.272 * b, 0.534 - 0.534 * b, 0.131 + 0.869 * b];
+      case "saturate": return [
+        0.213 + 0.787 * a, 0.715 - 0.715 * a, 0.072 - 0.072 * a,
+        0.213 - 0.213 * a, 0.715 + 0.285 * a, 0.072 - 0.072 * a,
+        0.213 - 0.213 * a, 0.715 - 0.715 * a, 0.072 + 0.928 * a];
+      case "hue-rotate":
+        c = Math.cos(a * Math.PI / 180); s = Math.sin(a * Math.PI / 180);
+        return [
+          0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928,
+          0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
+          0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072];
+    }
+    return null;
+  }
+  // Returns fn(r, g, b) -> [r, g, b] (0-255), or null for no filter.
+  function colorFilter(spec) {
+    if (!spec) return null;
+    var steps = [];
+    spec.replace(/([a-z-]+)\(\s*([-\d.]+)/g, function (_, name, v) { steps.push([name, parseFloat(v)]); });
+    if (!steps.length) return null;
+    return function (r, g, b) {
+      var v = [r / 255, g / 255, b / 255];
+      steps.forEach(function (st) {
+        var m = filterMatrix(st[0], st[1]);
+        if (m) v = [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+        else if (st[0] === "brightness") v = v.map(function (x) { return x * st[1]; });
+        else if (st[0] === "contrast") v = v.map(function (x) { return (x - 0.5) * st[1] + 0.5; });
+        v = v.map(function (x) { return Math.min(1, Math.max(0, x)); });
+      });
+      return [Math.round(v[0] * 255), Math.round(v[1] * 255), Math.round(v[2] * 255)];
+    };
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360; s /= 100; l /= 100;
+    if (!s) return [l * 255, l * 255, l * 255];
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    function f(t) { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+  // Parses the colour formats map styles use; returns [r, g, b, a] or null.
+  function parseColor(str) {
+    var s = str.trim().toLowerCase(), m;
+    if (s === "white") return [255, 255, 255, 1];
+    if (s === "black") return [0, 0, 0, 1];
+    if ((m = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s))) {
+      var hex = m[1];
+      if (hex.length < 5) hex = hex.replace(/./g, "$&$&");
+      return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16), hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1];
+    }
+    if ((m = /^(rgb|hsl)a?\(([^)]*)\)$/.exec(s))) {
+      var p = m[2].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+      if (p.length < 3 || p.some(isNaN)) return null;
+      var rgb = m[1] === "rgb" ? p.slice(0, 3) : hslToRgb(p[0], p[1], p[2]);
+      return [rgb[0], rgb[1], rgb[2], p.length > 3 ? p[3] : 1];
+    }
+    return null;
+  }
+  function filterStyleColors(style, fn) {
+    function walk(v) {
+      if (typeof v === "string") {
+        var c = parseColor(v);
+        if (!c) return v;
+        var o = fn(c[0], c[1], c[2]);
+        return "rgba(" + o[0] + "," + o[1] + "," + o[2] + "," + c[3] + ")";
+      }
+      if (Array.isArray(v)) return v.map(walk);
+      if (v && typeof v === "object") {
+        var out = {};
+        Object.keys(v).forEach(function (k) { out[k] = walk(v[k]); });
+        return out;
+      }
+      return v;
+    }
+    (style.layers || []).forEach(function (layer) {
+      if (!layer.paint) return;
+      Object.keys(layer.paint).forEach(function (k) {
+        if (/-color$/.test(k)) layer.paint[k] = walk(layer.paint[k]);
+      });
+    });
+    return style;
+  }
+  // Recolours the style's sprite icons (POIs, shields) to match. Sprites
+  // load after the style, so this runs on each styledata event.
+  var filteredImages = {};
+  function filterSpriteImages() {
+    var fn = colorFilter(themeFor(S.theme).filter);
+    if (!fn || !map || !map.style || typeof map.listImages !== "function") return;
+    try {
+      map.listImages().forEach(function (id) {
+        if (id.indexOf("pp-") === 0 || filteredImages[id]) return;
+        var img = map.style.getImage(id);
+        if (!img || !img.data || !img.data.data) return;
+        filteredImages[id] = true;
+        var src = img.data, px = new Uint8ClampedArray(src.data);
+        for (var i = 0; i < px.length; i += 4) {
+          if (!px[i + 3]) continue;
+          var o = fn(px[i], px[i + 1], px[i + 2]);
+          px[i] = o[0]; px[i + 1] = o[1]; px[i + 2] = o[2];
+        }
+        map.updateImage(id, { width: src.width, height: src.height, data: px });
+      });
+    } catch (e) { /* icons keep their original colours */ }
+  }
+  function setMapStyle() {
+    var filter = themeFor(S.theme).filter;
+    filteredImages = {};
+    map.setStyle(styleFor(S.theme), {
+      diff: false,
+      transformStyle: function (_prev, next) {
+        var fn = colorFilter(filter);
+        return fn ? filterStyleColors(next, fn) : next;
+      },
+    });
+  }
+
   function styleFor(id) {
     var t = themeFor(id);
     if (t.style !== "satellite") return t.style;
@@ -527,7 +646,6 @@
     var fixed = S.initialView === "fixed" || !D.locations.length;
     map = new maplibregl.Map({
       container: "pp-map",
-      style: styleFor(S.theme),
       center: [S.defaultLng, S.defaultLat],
       zoom: S.defaultZoom,
       attributionControl: { compact: true },
@@ -535,6 +653,8 @@
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", addLayers);
+    map.on("styledata", filterSpriteImages);
+    setMapStyle();
     map.on("moveend", onMoveEnd);
     if (!fixed) fitTo(D.locations, 14);
     else map.once("load", function () { state.listArea = map.getBounds(); render(); });
@@ -739,9 +859,10 @@
     renderCategories();
     recolor();
     if (map && (prev.theme !== S.theme || prev.language !== S.language)) {
-      if (themeFor(prev.theme).style !== themeFor(S.theme).style || prev.language !== S.language) {
+      var a = themeFor(prev.theme), b = themeFor(S.theme);
+      if (a.style !== b.style || a.filter !== b.filter || prev.language !== S.language) {
         mapReady = false;
-        map.setStyle(styleFor(S.theme), { diff: false });
+        setMapStyle();
       }
     }
     if (map && S.initialView === "fixed" &&

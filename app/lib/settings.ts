@@ -126,7 +126,6 @@ export type LocatorSettings = {
   showCategoryFilter: boolean;
   showDirections: boolean;
   resultLimit: number;
-  googleAnalytics: boolean;
   pinIconUrl: string;
   searchRadiusKm: number;
 };
@@ -151,7 +150,6 @@ export const DEFAULT_SETTINGS: LocatorSettings = {
   showCategoryFilter: true,
   showDirections: true,
   resultLimit: 50,
-  googleAnalytics: true,
   // "" = plain dot, "builtin:<id>", an https URL, or an uploaded data URL.
   pinIconUrl: "builtin:pin",
   searchRadiusKm: 50,
@@ -217,7 +215,6 @@ export function sanitizeSettings(o: Record<string, unknown>): LocatorSettings {
     showCategoryFilter: bool(o.showCategoryFilter, d.showCategoryFilter),
     showDirections: bool(o.showDirections, d.showDirections),
     resultLimit: num(o.resultLimit, d.resultLimit, 5, 500),
-    googleAnalytics: bool(o.googleAnalytics, d.googleAnalytics),
     pinIconUrl:
       o.pinIconUrl === undefined
         ? d.pinIconUrl
@@ -233,7 +230,6 @@ export const BOOLEAN_SETTING_KEYS = [
   "useVisitorLocation",
   "showCategoryFilter",
   "showDirections",
-  "googleAnalytics",
 ] as const;
 
 export function settingsFromForm(form: FormData): LocatorSettings {

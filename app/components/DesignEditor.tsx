@@ -314,18 +314,6 @@ export function DesignEditor({
                 distance. The locator still suggests the nearest stores.
               </small>
             </label>
-            <label className="ui-check">
-              <input
-                type="checkbox"
-                checked={s.googleAnalytics}
-                onChange={(e) => set("googleAnalytics", e.target.checked)}
-              />
-              Send events to Google Analytics on my site
-            </label>
-            <p className="muted small" style={{ marginTop: 6 }}>
-              Sends store_locator_search, store_locator_location_view and
-              store_locator_directions events to gtag or the GTM dataLayer.
-            </p>
           </div>
         </div>
 

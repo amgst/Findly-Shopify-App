@@ -31,18 +31,6 @@
     return f;
   }
 
-  // Forward widget analytics to Google Analytics / GTM on the host page.
-  window.addEventListener("message", function (e) {
-    if (e.origin !== origin || !e.data || e.data.type !== "findly:event") return;
-    var name = e.data.name, params = e.data.params || {};
-    if (typeof window.gtag === "function") window.gtag("event", name, params);
-    else if (Array.isArray(window.dataLayer)) {
-      var o = { event: name };
-      for (var k in params) o[k] = params[k];
-      window.dataLayer.push(o);
-    }
-  });
-
   if (mode === "overlay") {
     var overlay, frame;
     function open() {

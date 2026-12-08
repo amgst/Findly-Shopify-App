@@ -423,6 +423,7 @@ try {
     }
     addControl() {}
     jumpTo() {}
+    setStyle() {}
     addSource(id, source) {
       this.sources[id] = {
         ...source,

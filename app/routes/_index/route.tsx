@@ -40,7 +40,7 @@ const FEATURES = [
   ["Delivery & custom links", "Add UberEats, DoorDash, booking or any call-to-action per location."],
   ["Import & sync", "Add by hand, upload CSV, sync a Google Sheet, or sync Shopify locations automatically."],
   ["Multilingual map labels", "Switch map labels between 17 languages without changing your theme."],
-  ["Analytics", "See searches, top locations and directions requests — or send events to Google Analytics."],
+  ["Analytics", "See searches, top locations and directions requests."],
   ["Location allowance", "Manage up to 10 saved locations, including hidden and demo stores."],
   ["No API keys", "Built on open map data. No Google Maps account, no per-view fees."],
 ];

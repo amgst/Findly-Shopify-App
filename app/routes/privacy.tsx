@@ -48,7 +48,7 @@ export default function Privacy() {
       <main className="w-policy" id="main-content">
         <p className="w-policy-eyebrow">FINDLY — STORE &amp; DEALER FINDER</p>
         <h1>Privacy policy</h1>
-        <p className="w-policy-date">Last updated: November 1, 2026</p>
+        <p className="w-policy-date">Last updated: December 8, 2026</p>
         <p>
           This policy explains how Findly (we, us, or our) handles information
           when merchants use our app and when visitors use a store locator
@@ -175,12 +175,8 @@ export default function Privacy() {
             link opens the relevant external service, such as Google Maps.
           </p>
           <p>
-            If a merchant enables forwarding to Google Analytics or Google Tag
-            Manager on their website, locator events and search terms can be
-            passed to the merchant&rsquo;s analytics setup. Its privacy and
-            consent settings are controlled by that merchant. We may also
-            disclose information when required by law or as necessary to address
-            fraud, abuse, or security incidents.
+            We may also disclose information when required by law or as
+            necessary to address fraud, abuse, or security incidents.
           </p>
           <p>
             Findly does not sell information collected through the app or use
@@ -254,10 +250,8 @@ export default function Privacy() {
             area to map providers.
           </p>
           <p>
-            Merchants can disable forwarding locator events to their
-            website&rsquo;s Google Analytics in Design settings. This setting
-            does not disable Findly&rsquo;s own locator activity records. Avoid
-            entering sensitive personal information in the public search box.
+            Avoid entering sensitive personal information in the public search
+            box.
           </p>
         </section>
 

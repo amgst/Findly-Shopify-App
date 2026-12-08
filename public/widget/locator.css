@@ -4,7 +4,6 @@
   --pp-bg: #ffffff;
   --pp-radius: 10px;
   --pp-font: Inter, system-ui, sans-serif;
-  --pp-map-filter: none;
   --pp-muted: color-mix(in srgb, var(--pp-text) 60%, var(--pp-bg));
   --pp-line: color-mix(in srgb, var(--pp-text) 12%, var(--pp-bg));
   --pp-soft: color-mix(in srgb, var(--pp-primary) 8%, var(--pp-bg));
@@ -75,7 +74,6 @@ body { font-family: var(--pp-font); color: var(--pp-text); background: var(--pp-
 
 .pp-map-wrap { position: relative; min-height: 0; min-width: 0; }
 .pp-map { position: absolute; inset: 0; }
-.pp-map .maplibregl-canvas { filter: var(--pp-map-filter); }
 .pp-map-error { padding: 24px; color: var(--pp-muted); }
 .maplibregl-popup-content { font-family: var(--pp-font); border-radius: var(--pp-radius); padding: 12px 28px 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 .pp-pop-name { display: block; font-size: 14px; margin-bottom: 4px; color: #111; }

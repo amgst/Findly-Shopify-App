@@ -25,7 +25,7 @@ See [Location management additions](FEATURES.md) for product/service filters, ho
 - **Data in**: manual entry, CSV import (re-import updates rows by `id`), Google Sheets sync (hourly), and Shopify Locations sync (auto-updates via webhooks). CSV export.
 - **Embed**: inline snippet, pop-up overlay (any `#store-locator` link opens it), direct link, and a JSON API.
 - **Shopify storefront**: a "Store locator" theme section (app block), plus a ready-made page at `/apps/locator`.
-- **Analytics**: views, searches, location views, directions and link clicks, top searches, and top locations. Events are also forwarded to Google Analytics (gtag / GTM) on the host page.
+- **Analytics**: views, searches, location views, directions and link clicks, top searches, and top locations.
 - **No map API keys**: MapLibre GL + OpenFreeMap tiles, with OpenStreetMap geocoding (Nominatim for store addresses, Photon for the search box).
 
 ## Run it locally

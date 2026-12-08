@@ -33,6 +33,13 @@
 .ui-grid-4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .ui-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ui-spacer { flex: 1; }
+.ui-btn.ui-btn-sm { min-height: 30px; padding: 4px 10px; font-size: 12.5px; }
+.ui-card.ui-loc-summary { padding: 14px 18px; }
+.ui-loc-summary .ui-btn-link { padding: 2px 4px; min-height: 0; }
+.ui-loc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--ui-line); margin-top: 12px; padding-top: 10px; }
+.ui-loc-health { display: block; }
+.ui-loc-health summary { cursor: pointer; }
+.ui-loc-health ul { margin: 8px 0 0; padding-left: 18px; }
 
 .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 550; font-size: 13.5px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: #fff; color: var(--ui-text); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .ui-btn:hover { background: #f1f2f3; }
