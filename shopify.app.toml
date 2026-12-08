@@ -27,7 +27,6 @@ allowed_sources = [
   "https://unpkg.com",                      # maplibre-gl + rtl-text plugin
   "https://tiles.openfreemap.org",          # map styles, vector tiles, glyphs, sprites
   "https://server.arcgisonline.com",        # satellite imagery tiles
-  "https://cdn.shopify.com",                # map pin images uploaded to Shopify Files
   "https://fonts.googleapis.com",           # Google Fonts CSS (custom font setting)
   "https://fonts.gstatic.com",              # Google Fonts files
 ]
