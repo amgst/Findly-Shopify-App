@@ -7,7 +7,8 @@ embedded = true
 
 [access_scopes]
 # read_locations: import and auto-sync the shop's Shopify Locations
-scopes = "read_locations"
+# write_files: upload custom map pin images to the shop's Files (Content > Files)
+scopes = "read_locations,write_files"
 
 [auth]
 redirect_urls = [ "https://findly-store-finder.vercel.app/auth/callback", "https://findly-store-finder.vercel.app/auth/shopify/callback" ]
@@ -26,6 +27,7 @@ allowed_sources = [
   "https://unpkg.com",                      # maplibre-gl + rtl-text plugin
   "https://tiles.openfreemap.org",          # map styles, vector tiles, glyphs, sprites
   "https://server.arcgisonline.com",        # satellite imagery tiles
+  "https://cdn.shopify.com",                # map pin images uploaded to Shopify Files
   "https://fonts.googleapis.com",           # Google Fonts CSS (custom font setting)
   "https://fonts.gstatic.com",              # Google Fonts files
 ]

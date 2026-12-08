@@ -1,5 +1,7 @@
 // Locator appearance + behaviour settings. Shared by server, admin UI and widget.
 
+import { isValidPinIcon } from "./pins";
+
 export type MapTheme = {
   id: string;
   name: string;
@@ -150,7 +152,8 @@ export const DEFAULT_SETTINGS: LocatorSettings = {
   showDirections: true,
   resultLimit: 50,
   googleAnalytics: true,
-  pinIconUrl: "",
+  // "" = plain dot, "builtin:<id>", an https URL, or an uploaded data URL.
+  pinIconUrl: "builtin:pin",
   searchRadiusKm: 50,
 };
 
@@ -216,9 +219,11 @@ export function sanitizeSettings(o: Record<string, unknown>): LocatorSettings {
     resultLimit: num(o.resultLimit, d.resultLimit, 5, 500),
     googleAnalytics: bool(o.googleAnalytics, d.googleAnalytics),
     pinIconUrl:
-      typeof o.pinIconUrl === "string" && /^https:\/\//i.test(o.pinIconUrl)
-        ? o.pinIconUrl.slice(0, 1000)
-        : "",
+      o.pinIconUrl === undefined
+        ? d.pinIconUrl
+        : isValidPinIcon(o.pinIconUrl)
+          ? o.pinIconUrl
+          : "",
     searchRadiusKm: num(o.searchRadiusKm, d.searchRadiusKm, 1, 1000),
   };
 }

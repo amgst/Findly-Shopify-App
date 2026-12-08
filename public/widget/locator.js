@@ -319,13 +319,57 @@
   var pendingIcons = {};
   var styleGeneration = 0;
 
+  // Keep in sync with app/lib/pins.ts. 24x24 viewBox, tip at bottom centre.
+  var DROP = "M12 1.5C7.3 1.5 3.5 5.2 3.5 9.8c0 6 8.5 12.7 8.5 12.7s8.5-6.7 8.5-12.7c0-4.6-3.8-8.3-8.5-8.3z";
+  var BUILTIN_PINS = {
+    pin: [DROP, "M12 6.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z"],
+    bag: [DROP, "M8.6 9h6.8l.6 5H8zM10.2 9V8.2a1.8 1.8 0 0 1 3.6 0V9h-.9v-.8a.9.9 0 0 0-1.8 0V9z"],
+    home: [DROP, "M12 6.2l4 3.3V14h-2.6v-2.6h-2.8V14H8V9.5z"],
+    star: [DROP, "M12 6L13 8.62L15.8 8.76L13.62 10.53L14.35 13.24L12 11.7L9.65 13.24L10.38 10.53L8.2 8.76L11 8.62Z"],
+    heart: [DROP, "M12 13.6s-3.6-2.2-3.6-4.6c0-1.2.9-2 1.9-2 .7 0 1.3.4 1.7 1 .4-.6 1-1 1.7-1 1 0 1.9.8 1.9 2 0 2.4-3.6 4.6-3.6 4.6z"],
+    flag: ["M11.1 2.5h1.8v20h-1.8zM12.9 3h8.6l-2.6 4 2.6 4h-8.6z"],
+  };
+  var ICON_PX = 36; // CSS pixels; drawn at 2x for sharp pins on retina screens.
+
+  // Draws a built-in pin in the given colour and registers it with the map.
+  function builtinIcon(name, color) {
+    var parts = BUILTIN_PINS[name];
+    if (!parts || !map || !mapReady || typeof Path2D === "undefined") return null;
+    var key = "pp-b-" + name + "-" + String(color).replace(/[^0-9a-z]/gi, "");
+    if (map.hasImage(key)) return key;
+    var size = ICON_PX * 2;
+    var canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(size / 24, size / 24);
+    ctx.lineJoin = "round";
+    parts.forEach(function (d, i) {
+      var path = new Path2D(d);
+      if (i === 0) {
+        ctx.fillStyle = color; ctx.fill(path);
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke(path);
+      } else {
+        ctx.fillStyle = "#ffffff"; ctx.fill(path);
+      }
+    });
+    map.addImage(key, ctx.getImageData(0, 0, size, size), { pixelRatio: 2 });
+    return key;
+  }
+
+  function iconFor(l) {
+    var url = l.pinIconUrl || S.pinIconUrl;
+    if (!url) return null;
+    if (url.indexOf("builtin:") === 0) return builtinIcon(url.slice(8), l.pinColor || S.primaryColor);
+    var icon = loadedIcons[url];
+    return icon && map && map.hasImage(icon) ? icon : null;
+  }
+
   function fc(locs) {
     return {
       type: "FeatureCollection",
       features: locs.map(function (l) {
         var properties = { id: l.id, name: l.name, color: l.pinColor || S.primaryColor };
-        var icon = loadedIcons[l.pinIconUrl || S.pinIconUrl];
-        if (icon && map && map.hasImage(icon)) properties.icon = icon;
+        var icon = l.id === "origin" ? null : iconFor(l);
+        if (icon) properties.icon = icon;
         return { type: "Feature", properties: properties, geometry: { type: "Point", coordinates: [l.lng, l.lat] } };
       }),
     };
@@ -373,8 +417,12 @@
     map.addLayer({ id: "pp-icons", type: "symbol", source: "pp", filter: ["all", ["!", ["has", "point_count"]], ["has", "icon"]], layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true, "icon-anchor": "bottom" } });
     loadPinIcons();
     map.addLayer({
-      id: "pp-selected", type: "circle", source: "pp-selected",
+      id: "pp-selected", type: "circle", source: "pp-selected", filter: ["!", ["has", "icon"]],
       paint: { "circle-color": S.primaryColor, "circle-radius": 12, "circle-stroke-width": 4, "circle-stroke-color": "#ffffff" },
+    });
+    map.addLayer({
+      id: "pp-selected-icon", type: "symbol", source: "pp-selected", filter: ["has", "icon"],
+      layout: { "icon-image": ["get", "icon"], "icon-size": 1.3, "icon-allow-overlap": true, "icon-anchor": "bottom" },
     });
     map.addSource("pp-origin", { type: "geojson", data: fc([]) });
     map.addLayer({
@@ -388,7 +436,7 @@
   function loadPinIcons() {
     if (!map || !mapReady) return;
     var urls = {};
-    D.locations.forEach(function (l) { var url = l.pinIconUrl || S.pinIconUrl; if (url) urls[url] = true; });
+    D.locations.forEach(function (l) { var url = l.pinIconUrl || S.pinIconUrl; if (url && url.indexOf("builtin:") !== 0) urls[url] = true; });
     Object.keys(urls).forEach(function (url) {
       if (loadedIcons[url] && map.hasImage(loadedIcons[url])) return;
       if (pendingIcons[url]) return;
@@ -396,10 +444,14 @@
       pendingIcons[url] = true;
       map.loadImage(url).then(function (image) {
         if (!mapReady || generation !== styleGeneration || !map.getSource("pp")) return;
-        var canvas = document.createElement("canvas"); canvas.width = 36; canvas.height = 36;
-        var ctx = canvas.getContext("2d"); ctx.drawImage(image.data, 0, 0, 36, 36);
+        // Fit inside the square without stretching, sitting on the bottom edge.
+        var size = ICON_PX * 2, img = image.data;
+        var scale = Math.min(size / (img.width || size), size / (img.height || size));
+        var w = (img.width || size) * scale, h = (img.height || size) * scale;
+        var canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
+        var ctx = canvas.getContext("2d"); ctx.drawImage(img, (size - w) / 2, size - h, w, h);
         var key = "pp-icon-" + (++iconSeq);
-        map.addImage(key, ctx.getImageData(0, 0, 36, 36)); loadedIcons[url] = key; updateMapData();
+        map.addImage(key, ctx.getImageData(0, 0, size, size), { pixelRatio: 2 }); loadedIcons[url] = key; updateMapData();
       }).catch(function () { /* Keep the default circle if an icon cannot load. */ }).finally(function () { if (generation === styleGeneration) delete pendingIcons[url]; });
     });
   }
