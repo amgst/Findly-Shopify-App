@@ -107,8 +107,10 @@ export default function Privacy() {
           </ul>
           <p>
             Findly currently requests Shopify business-location access through{" "}
-            <code>read_locations</code>. It does not request Shopify customer or
-            order permissions. This does not mean visitor search text or
+            <code>read_locations</code>, and file access through{" "}
+            <code>write_files</code> so a map pin image you upload is saved to
+            your store&rsquo;s Files (Content &gt; Files). It does not request
+            Shopify customer or order permissions. This does not mean visitor search text or
             merchant-provided information can never contain personal
             information.
           </p>
